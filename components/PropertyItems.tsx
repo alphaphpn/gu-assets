@@ -83,6 +83,7 @@ export default function PropertyItems() {
     [conditionFilter, setConditionFilter] = useState("All conditions"),
     [page, setPage] = useState(1),
     [pageSize, setPageSize] = useState(10),
+    [pendingFile, setPendingFile] = useState<File | null>(null),
     [form, setForm] = useState<any>({
       number: "",
       article: "",
@@ -132,8 +133,7 @@ export default function PropertyItems() {
     a.download = `property-items.${ext}`;
     a.click();
   };
-  const importFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
+  const importFile = async (f: File) => {
     if (!f) return;
     if (/\.xlsx?$/.test(f.name.toLowerCase())) {
       const workbook = XLSX.read(await f.arrayBuffer(), { type: "array" });
@@ -150,6 +150,7 @@ export default function PropertyItems() {
       }));
       const saved = await Promise.all(add.map(async x => { const response = await fetch('/api/property-items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ propertyNumber: x.number, article: x.article, description: x.description, office: x.office || null, unit: x.unit || 'unit', quantity: Number(x.qty) || 1, acquisitionCost: Number(x.cost) || 0, acquisitionYear: Number(x.year) || new Date().getFullYear(), condition: x.condition || 'Good', accountablePerson: x.person || '', oldPropertyNoAssigned: x.oldPropertyNo || null, ppeSubMajorAccountGroup: x.ppeSubMajorAccountGroup || null, generalLedgerAccount: x.generalLedgerAccount || null, serialNumber: x.serialNumber || null, officeId: x.officeId || null, locationWhereabouts: x.locationWhereabouts || null, remarks: x.remarks || null }) }); const s = await response.json(); return { ...s, number: s.propertyNumber, qty: s.quantity, cost: Number(s.acquisitionCost), year: s.acquisitionYear, person: s.accountablePerson }; }));
       setItems([...saved, ...items]);
+      setPendingFile(null);
       if (input.current) input.current.value = "";
       return;
     }
@@ -167,6 +168,7 @@ export default function PropertyItems() {
     });
     const saved = await Promise.all(add.map(async x => { const response = await fetch('/api/property-items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ propertyNumber: x.number, article: x.article, description: x.description, office: x.office || null, unit: x.unit || 'unit', quantity: Number(x.qty) || 1, acquisitionCost: Number(x.cost) || 0, acquisitionYear: Number(x.year) || new Date().getFullYear(), condition: x.condition || 'Good', accountablePerson: x.person || '', oldPropertyNoAssigned: x.oldPropertyNo || null, ppeSubMajorAccountGroup: x.ppeSubMajorAccountGroup || null, generalLedgerAccount: x.generalLedgerAccount || null, serialNumber: x.serialNumber || null, officeId: x.officeId || null, locationWhereabouts: x.locationWhereabouts || null, remarks: x.remarks || null }) }); const s = await response.json(); return { ...s, number: s.propertyNumber, qty: s.quantity, cost: Number(s.acquisitionCost), year: s.acquisitionYear, person: s.accountablePerson }; }));
     setItems([...saved, ...items]);
+    setPendingFile(null);
     if (input.current) input.current.value = "";
   };
   return (
@@ -237,8 +239,9 @@ export default function PropertyItems() {
                 ref={input}
                 type="file"
                 accept=".csv,.txt,.xls"
-                onChange={importFile}
+                onChange={(e) => setPendingFile(e.target.files?.[0] || null)}
               />
+              <button className="primary" disabled={!pendingFile} onClick={() => pendingFile && importFile(pendingFile)}>Import and save</button>
               <button className="filter-button" onClick={() => download("csv")}>
                 Export CSV
               </button>
@@ -255,8 +258,9 @@ export default function PropertyItems() {
               {selected.length} item(s) selected{" "}
               <button
                 className="delete-action"
-                onClick={() => {
+                onClick={async () => {
                   if (confirm("Delete selected property items?")) {
+                    await Promise.all(selected.map(id => fetch(`/api/property-items/${id}`, { method: 'DELETE' })));
                     setItems(items.filter((x) => !selected.includes(x.id)));
                     setSelected([]);
                   }
