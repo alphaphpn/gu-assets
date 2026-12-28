@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 type User = {
   id: number;
   username: string;
@@ -45,18 +45,17 @@ export default function ManageUsers() {
     status: "Active",
     password: "",
   });
+  useEffect(() => { fetch('/api/users', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).then(data => { if (data.length) setUsers(data); }); }, []);
   const edit = (u: User) => {
     setEditing(u);
     setForm(u);
     setOpen(true);
   };
-  const save = (e: React.FormEvent) => {
+  const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    setUsers(
-      editing
-        ? users.map((u) => (u.id === editing.id ? { ...form, id: u.id } : u))
-        : [...users, { ...form, id: Date.now() }],
-    );
+    const response = await fetch(editing ? `/api/users/${editing.id}` : '/api/users', { method: editing ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+    const saved = await response.json();
+    setUsers(editing ? users.map((u) => (u.id === editing.id ? saved : u)) : [...users, saved]);
     setOpen(false);
   };
   return (
@@ -141,9 +140,7 @@ export default function ManageUsers() {
                       </button>
                       <button
                         className="delete-action"
-                        onClick={() =>
-                          setUsers(users.filter((x) => x.id !== u.id))
-                        }
+                        onClick={async () => { if (confirm('Delete this user?')) { await fetch(`/api/users/${u.id}`, { method: 'DELETE' }); setUsers(users.filter((x) => x.id !== u.id)); } }}
                       >
                         ×
                       </button>
