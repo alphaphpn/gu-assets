@@ -1,0 +1,5 @@
+[
+  { "id": 1, "username": "sadmin", "name": "Super Administrator", "role": "Super Admin", "status": "Active", "password": "GU-Sadmin-2026!" },
+  { "id": 2, "username": "genser", "name": "General Services In-charge", "role": "General Services", "status": "Active", "password": "GU-Genser-2026!" },
+  { "id": 3, "username": "viewer", "name": "Property Viewer", "role": "Viewer", "status": "Active", "password": "GU-Viewer-2026!" }
+]

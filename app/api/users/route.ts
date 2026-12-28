@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getPrisma } from '../../../lib/prisma';
+import { promises as fs } from 'fs';
+import path from 'path';
 export const dynamic = 'force-dynamic';
-
-export async function GET() { return NextResponse.json(await getPrisma().user.findMany({ orderBy: { id: 'asc' }, select: { id: true, username: true, name: true, role: true, status: true, createdAt: true } })); }
-export async function POST(request: Request) { const data = await request.json(); const user = await getPrisma().user.create({ data }); return NextResponse.json(user, { status: 201 }); }
+const file = path.join(process.cwd(), 'data', 'users.json');
+async function read(){return JSON.parse(await fs.readFile(file,'utf8'))} async function write(data:unknown[]){await fs.writeFile(file,JSON.stringify(data,null,2))}
+export async function GET(){return NextResponse.json(await read(),{headers:{'Cache-Control':'no-store'}})}
+export async function POST(request:Request){const users=await read();const user={...(await request.json()),id:Date.now()};users.push(user);await write(users);return NextResponse.json(user,{status:201})}
