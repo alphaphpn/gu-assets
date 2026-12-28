@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 type Asset = {
   id: number;
@@ -96,22 +96,25 @@ export default function PropertyItems() {
       person: "",
     });
   const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { fetch('/api/property-items', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).then(data => { if (Array.isArray(data) && data.length) setItems(data.map((x: any) => ({ ...x, number: x.propertyNumber, qty: x.quantity, cost: Number(x.acquisitionCost), year: x.acquisitionYear, person: x.accountablePerson }))); }); }, []);
   const rows = items.filter((x) =>
     Object.values(x).join(" ").toLowerCase().includes(q.toLowerCase()) &&
     (conditionFilter === "All conditions" || x.condition === conditionFilter),
   );
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const pageRows = rows.slice((page - 1) * pageSize, page * pageSize);
-  const remove = (id: number) => {
-    if (confirm("Delete this property item?"))
-      setItems(items.filter((x) => x.id !== id));
+  const remove = async (id: number) => {
+    if (confirm("Delete this property item?")) { await fetch(`/api/property-items/${id}`, { method: 'DELETE' }); setItems(items.filter((x) => x.id !== id)); }
   };
-  const save = (e: React.FormEvent) => {
+  const save = async (e: React.FormEvent) => {
     e.preventDefault();
+    const payload = { propertyNumber: form.number, article: form.article, description: form.description, office: form.office || null, unit: form.unit, quantity: Number(form.qty), acquisitionCost: Number(form.cost), acquisitionYear: Number(form.year), condition: form.condition, accountablePerson: form.person, oldPropertyNoAssigned: form.oldPropertyNo || null, ppeSubMajorAccountGroup: form.ppeSubMajorAccountGroup || null, generalLedgerAccount: form.generalLedgerAccount || null, serialNumber: form.serialNumber || null, officeId: form.officeId || null, locationWhereabouts: form.locationWhereabouts || null, remarks: form.remarks || null };
+    const response = await fetch(editing ? `/api/property-items/${editing.id}` : '/api/property-items', { method: editing ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const saved = await response.json(); const normalized = { ...saved, number: saved.propertyNumber, qty: saved.quantity, cost: Number(saved.acquisitionCost), year: saved.acquisitionYear, person: saved.accountablePerson };
     setItems(
       editing
-        ? items.map((x) => (x.id === editing.id ? { ...form, id: x.id } : x))
-        : [{ ...form, id: Date.now() }, ...items],
+        ? items.map((x) => (x.id === editing.id ? normalized : x))
+        : [normalized, ...items],
     );
     setOpen(false);
   };
