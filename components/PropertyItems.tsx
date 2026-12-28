@@ -148,7 +148,8 @@ export default function PropertyItems() {
         generalLedgerAccount: String(row.generalLedgerAccount ?? ""), serialNumber: String(row.serialNumber ?? ""), officeId: String(row.officeId ?? ""),
         locationWhereabouts: String(row.locationWhereabouts ?? ""), remarks: String(row.remarks ?? ""),
       }));
-      setItems([...add, ...items]);
+      const saved = await Promise.all(add.map(async x => { const response = await fetch('/api/property-items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ propertyNumber: x.number, article: x.article, description: x.description, office: x.office || null, unit: x.unit || 'unit', quantity: Number(x.qty) || 1, acquisitionCost: Number(x.cost) || 0, acquisitionYear: Number(x.year) || new Date().getFullYear(), condition: x.condition || 'Good', accountablePerson: x.person || '', oldPropertyNoAssigned: x.oldPropertyNo || null, ppeSubMajorAccountGroup: x.ppeSubMajorAccountGroup || null, generalLedgerAccount: x.generalLedgerAccount || null, serialNumber: x.serialNumber || null, officeId: x.officeId || null, locationWhereabouts: x.locationWhereabouts || null, remarks: x.remarks || null }) }); const s = await response.json(); return { ...s, number: s.propertyNumber, qty: s.quantity, cost: Number(s.acquisitionCost), year: s.acquisitionYear, person: s.accountablePerson }; }));
+      setItems([...saved, ...items]);
       if (input.current) input.current.value = "";
       return;
     }
@@ -164,7 +165,8 @@ export default function PropertyItems() {
       x.year = +x.year || 2026;
       return x;
     });
-    setItems([...add, ...items]);
+    const saved = await Promise.all(add.map(async x => { const response = await fetch('/api/property-items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ propertyNumber: x.number, article: x.article, description: x.description, office: x.office || null, unit: x.unit || 'unit', quantity: Number(x.qty) || 1, acquisitionCost: Number(x.cost) || 0, acquisitionYear: Number(x.year) || new Date().getFullYear(), condition: x.condition || 'Good', accountablePerson: x.person || '', oldPropertyNoAssigned: x.oldPropertyNo || null, ppeSubMajorAccountGroup: x.ppeSubMajorAccountGroup || null, generalLedgerAccount: x.generalLedgerAccount || null, serialNumber: x.serialNumber || null, officeId: x.officeId || null, locationWhereabouts: x.locationWhereabouts || null, remarks: x.remarks || null }) }); const s = await response.json(); return { ...s, number: s.propertyNumber, qty: s.quantity, cost: Number(s.acquisitionCost), year: s.acquisitionYear, person: s.accountablePerson }; }));
+    setItems([...saved, ...items]);
     if (input.current) input.current.value = "";
   };
   return (
